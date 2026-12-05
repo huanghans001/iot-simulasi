@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MULTI-SAFE — Simulasi Animasi Test Case IoT</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- CLEAN LIGHT TOP BAR WITH TEST CASE DROPDOWN -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">MS</div>
+        <div>
+          <h1>MULTI-SAFE</h1>
+          <p class="subtitle">Simulasi Test Case IoT · Kelompok 13 GEMASTIK 2026</p>
+        </div>
+      </div>
+
+      <div class="selector-bar">
+        <label for="tcSelect" class="select-label">Pilih Test Case:</label>
+        <select id="tcSelect" class="tc-select" aria-label="Pilih Skenario Test Case"></select>
+
+        <div class="btn-group">
+          <button type="button" id="btnPlayPause" class="btn btn-primary">⏸ Jeda</button>
+          <button type="button" id="btnReplay" class="btn">↺ Ulang</button>
+          <button type="button" id="btnAudioToggle" class="btn" title="Aktifkan suara buzzer kabin">🔇 Suara</button>
+          <button type="button" id="btnRunAllTests" class="btn btn-success">✓ Uji Semua (10)</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- SHORT SCENARIO DESCRIPTION STRIP -->
+    <section class="scenario-strip">
+      <div class="scenario-meta">
+        <span id="activeTcBadge" class="badge-blue">TC-01</span>
+        <strong id="activeTcTitle">Kalibrasi Baseline & Operasi Normal</strong>
+        <span id="activeTcDesc" class="scenario-desc">— Memverifikasi kalibrasi awal dan operasi stabil.</span>
+      </div>
+      <div class="clock-pill">
+        Waktu: <strong id="simTimeDisplay">0.0 s</strong>
+      </div>
+    </section>
+
+    <!-- TWO MAIN ANIMATED SCENES SIDE BY SIDE -->
+    <section class="stage-grid">
+      <!-- PANEL 1: ANIMASI 3D DI MOBIL / KONTAINER -->
+      <article class="card">
+        <div class="card-head">
+          <h2>1. Simulasi 3D Kendaraan & Kontainer</h2>
+          <span id="vehicleStateTag" class="mini-tag">Normal</span>
+        </div>
+
+        <div class="cam-toolbar" role="group" aria-label="Sudut Kamera 3D">
+          <button type="button" class="cam-btn active" data-cam="iso">Isometrik 3D</button>
+          <button type="button" class="cam-btn" data-cam="rear">Tampak Belakang</button>
+          <button type="button" class="cam-btn" data-cam="top">Tampak Atas</button>
+          <button type="button" class="cam-btn" data-cam="side">Samping</button>
+          <button type="button" id="btnTogglePins" class="cam-btn active" style="margin-left: auto;">📍 Titik Alat: ON</button>
+        </div>
+
+        <canvas id="vehicleCanvas" class="vehicle-canvas" height="330"></canvas>
+
+        <!-- INFO POPUP WHEN AN IOT DEVICE IS CLICKED ON THE 3D MODEL -->
+        <div id="hwSelectedBanner" class="hw-selected-banner hidden" role="status">
+          <div class="hw-sel-content">
+            <div class="hw-sel-title-row">
+              <strong id="hwSelName">Nama Alat IoT</strong>
+              <span id="hwSelSpec" class="hw-spec">Spec</span>
+            </div>
+            <div id="hwSelLoc" class="hw-sel-loc">📍 Lokasi pemasangan</div>
+            <p id="hwSelDesc" class="hw-sel-desc">Deskripsi alat.</p>
+          </div>
+          <button type="button" id="btnCloseHwBanner" class="hw-sel-close" title="Tutup sorotan">✕</button>
+        </div>
+
+        <p class="caption">
+          Klik angka <strong>1–7</strong> langsung pada kendaraan 3D (atau kartu alat di bawah) untuk melihat nama, lokasi pemasangan, dan fungsi tiap alat IoT. Geser untuk putar 3D.
+        </p>
+      </article>
+
+      <!-- PANEL 2: ANIMASI LAYAR DASHBOARD DI RUANGAN DRIVER -->
+      <article class="card">
+        <div class="card-head">
+          <h2>2. Layar Dashboard di Kabin Driver</h2>
+          <span id="mqttBadge" class="mini-tag">Online</span>
+        </div>
+
+        <!-- REALISTIC CABIN MONITOR MOCKUP -->
+        <div class="cabin-scene">
+          <div class="monitor-bezel">
+            <!-- Screen -->
+            <div class="monitor-screen">
+              <div class="screen-header">
+                <span class="screen-brand">MULTI-SAFE · KABIN</span>
+                <span id="cabinStatusBadge" class="status-badge NORMAL">NORMAL</span>
+              </div>
+
+              <div class="screen-hero">
+                <div class="speed-panel">
+                  <span class="screen-label">KECEPATAN</span>
+                  <div class="speed-num"><span id="cabinSpeed">0</span> <small>km/j</small></div>
+                  <div class="vsafe-sub">Batas Aman: <strong id="cabinVsafe">--</strong></div>
+                </div>
+
+                <div class="status-panel">
+                  <span class="screen-label">KESEIMBANGAN BEBAN</span>
+                  <div class="balance-track">
+                    <div class="balance-mid"></div>
+                    <div id="cabinBalanceFill" class="balance-knob" style="left: 50%"></div>
+                  </div>
+                  <div class="balance-text">
+                    <span id="cabinLeftPct">Kiri 50%</span>
+                    <span id="cabinRightPct">Kanan 50%</span>
+                  </div>
+
+                  <span class="screen-label" style="margin-top: 8px;">PENGUNCI TWIST-LOCK</span>
+                  <div class="locks-row">
+                    <span class="lock-chip ok" id="miniLockFL">FL ✓</span>
+                    <span class="lock-chip ok" id="miniLockFR">FR ✓</span>
+                    <span class="lock-chip ok" id="miniLockRL">RL ✓</span>
+                    <span class="lock-chip ok" id="miniLockRR">RR ✓</span>
+                  </div>
+                </div>
+              </div>
+
+              <div id="cabinInstruction" class="screen-instruction">
+                Kondisi muatan dan pengunci stabil. Pertahankan kecepatan aman.
+              </div>
+            </div>
+
+            <!-- Physical LEDs & Speaker on Monitor Bezel -->
+            <div class="monitor-side">
+              <div class="led-stack" aria-label="3 Lampu LED Peringatan">
+                <span id="ledGreen" class="led green on" title="Normal"></span>
+                <span id="ledYellow" class="led yellow" title="Waspada/Tinggi"></span>
+                <span id="ledRed" class="led red" title="Kritis"></span>
+              </div>
+              <div id="buzzerVisual" class="speaker-box" title="Buzzer Peringatan">
+                <span class="speaker-icon">🔊</span>
+                <span id="buzzerText">OFF</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Monitor Mount Stand & Dashboard Surface -->
+          <div class="monitor-stand" aria-hidden="true"></div>
+          <div class="dash-ledge" aria-hidden="true">Dashboard Kabin Pengemudi</div>
+        </div>
+      </article>
+    </section>
+
+    <!-- MANUAL CONTROLS (SHOWN ONLY WHEN "MODE MANUAL" SELECTED) -->
+    <section id="manualPanel" class="card hidden">
+      <div class="card-head">
+        <h2>Kontrol Manual (Atur Sendiri Kondisi Kendaraan)</h2>
+        <div class="btn-group">
+          <button type="button" id="btnModeTruck" class="btn btn-primary">🚚 Truk</button>
+          <button type="button" id="btnModeRail" class="btn">🚂 Kereta</button>
+          <button type="button" id="btnMqttToggle" class="btn">📡 Online</button>
+          <button type="button" id="btnManualReset" class="btn">Reset</button>
+        </div>
+      </div>
+
+      <div class="manual-grid">
+        <div class="slider-field">
+          <label for="slSpeed">Kecepatan <strong id="valSpeed">55 km/j</strong></label>
+          <input type="range" id="slSpeed" min="0" max="100" step="1" value="55" />
+        </div>
+        <div class="slider-field">
+          <label for="slCurve">Radius Tikungan (R) <strong id="valCurve">Lurus</strong></label>
+          <input type="range" id="slCurve" min="50" max="300" step="5" value="300" />
+        </div>
+        <div class="slider-field">
+          <label for="slShiftY">Geser Muatan Kiri/Kanan <strong id="valShiftY">0.00 m</strong></label>
+          <input type="range" id="slShiftY" min="-0.60" max="0.60" step="0.02" value="0" />
+        </div>
+        <div class="slider-field">
+          <label for="slShiftX">Geser Muatan Depan/Blkg <strong id="valShiftX">0.00 m</strong></label>
+          <input type="range" id="slShiftX" min="-0.80" max="0.80" step="0.02" value="0" />
+        </div>
+        <div class="slider-field">
+          <label for="slHcg">Tinggi Titik Berat (h_CG) <strong id="valHcg">1.55 m</strong></label>
+          <input type="range" id="slHcg" min="1.10" max="2.40" step="0.05" value="1.55" />
+        </div>
+
+        <div class="manual-toggles">
+          <div class="toggle-group">
+            <span class="mini-label">Twist-Lock (Klik untuk Buka/Kunci):</span>
+            <div class="lock-btn-row">
+              <button type="button" class="lock-toggle locked" data-corner="fl">FL: OK</button>
+              <button type="button" class="lock-toggle locked" data-corner="fr">FR: OK</button>
+              <button type="button" class="lock-toggle locked" data-corner="rl">RL: OK</button>
+              <button type="button" class="lock-toggle locked" data-corner="rr">RR: OK</button>
+            </div>
+          </div>
+
+          <div class="toggle-group">
+            <span class="mini-label">Simulasi Gangguan:</span>
+            <div class="fault-row">
+              <label><input type="checkbox" id="chkFaultDisconnect" /> Putus Load Cell RL</label>
+              <label><input type="checkbox" id="chkFaultNoise" /> Derau Sensor</label>
+              <label><input type="checkbox" id="chkFaultChecksum" /> Error Checksum</label>
+              <label><input type="checkbox" id="chkFaultHeartbeat" /> Sinyal Putus</label>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VERIFICATION CHECKLIST FOR CURRENT TEST CASE -->
+    <section class="card">
+      <div class="card-head">
+        <h2>Hasil Verifikasi Test Case</h2>
+        <span id="activeTcPassBadge" class="result-pill running">BERJALAN...</span>
+      </div>
+      <ul id="assertionList" class="assertion-list"></ul>
+    </section>
+
+    <!-- HARDWARE & TOOLS EXPLANATION SECTION -->
+    <section class="card">
+      <div class="card-head">
+        <h2>Alat-Alat & Komponen IoT yang Digunakan (MULTI-SAFE)</h2>
+        <span class="mini-tag">Klik kartu untuk sorot posisi di 3D</span>
+      </div>
+      <div id="hardwareGrid" class="hw-cards-grid">
+        <button type="button" class="hw-card" data-hw="esp32">
+          <div class="hw-card-top"><span class="hw-icon">🧠</span><strong>ESP32-S3 (1 unit)</strong><span class="hw-spec">Dual-Core · INT8</span></div>
+          <p>Otak utama sistem di kotak chassis. Menjalankan akuisisi sensor, filter, estimasi RLS, model TinyML (1.588 param), Menger Curvature, dan kirim data ESP-NOW/MQTT.</p>
+          <span class="hw-loc">📍 Kotak tahan air di chassis · Wi-Fi / ESP-NOW</span>
+        </button>
+
+        <button type="button" class="hw-card" data-hw="loadcell">
+          <div class="hw-card-top"><span class="hw-icon">⚖️</span><strong>Load Cell + HX711 (4 set)</strong><span class="hw-spec">ADC 24-bit</span></div>
+          <p>Mengukur gaya vertikal pada 4 titik tumpu sudut (FL, FR, RL, RR) dari luar kontainer tersegel untuk menghitung proyeksi titik berat (x_CG, y_CG) dan beban total.</p>
+          <span class="hw-loc">📍 4 sudut tumpuan kontainer · SCK paralel + 4 DT</span>
+        </button>
+
+        <button type="button" class="hw-card" data-hw="hall">
+          <div class="hw-card-top"><span class="hw-icon">🔒</span><strong>Sensor Hall-Effect + Magnet (4 unit)</strong><span class="hw-spec">GPIO Pull-Up</span></div>
+          <p>Memantau posisi mekanis tuas twist-lock secara independen dari gaya beban. Jika 1 pengunci melonggar/terbuka (S_lock = 0), langsung memicu alarm KRITIS.</p>
+          <span class="hw-loc">📍 4 pengunci sudut twist-lock · 4 GPIO input</span>
+        </button>
+
+        <button type="button" class="hw-card" data-hw="imu">
+          <div class="hw-card-top"><span class="hw-icon">🧭</span><strong>IMU 6-Sumbu (2 unit)</strong><span class="hw-spec">LSM6DSO32 / MPU6050</span></div>
+          <p>IMU chassis (I2C 0x68) mengukur percepatan lateral (a_y) & sudut roll; IMU kontainer (0x69) mengukur gerak relatif untuk membedakan belokan normal vs Cargo Shifting.</p>
+          <span class="hw-loc">📍 Chassis & bodi kontainer · Bus I2C (0x68 & 0x69)</span>
+        </button>
+
+        <button type="button" class="hw-card" data-hw="gnss">
+          <div class="hw-card-top"><span class="hw-icon">🛰️</span><strong>GNSS u-blox NEO-M8N (1 unit)</strong><span class="hw-spec">UART 5–10 Hz</span></div>
+          <p>Membaca koordinat GPS (lintang-bujur) dan kecepatan kendaraan secara real-time untuk dicocokkan dengan waypoint offline guna menghitung radius tikungan depan.</p>
+          <span class="hw-loc">📍 Atap kontainer (pandangan langit terbuka) · UART</span>
+        </button>
+
+        <button type="button" class="hw-card" data-hw="esp32">
+          <div class="hw-card-top"><span class="hw-icon">💾</span><strong>Modul microSD (1 unit)</strong><span class="hw-spec">Bus SPI · Offline-First</span></div>
+          <p>Menyimpan peta waypoint jalur (.csv) agar deteksi tikungan tetap bekerja 100% tanpa internet, serta merekam Cargo Stability Digital Profile & log insiden.</p>
+          <span class="hw-loc">📍 Di dalam kotak kontrol ESP32-S3 · Bus SPI</span>
+        </button>
+
+        <button type="button" class="hw-card" data-hw="cabin">
+          <div class="hw-card-top"><span class="hw-icon">📟</span><strong>OLED/TFT + 3 LED + Buzzer (1 set)</strong><span class="hw-spec">I2C 0x3C + 3 GPIO</span></div>
+          <p>Unit dasbor di kabin pengemudi/masinis. Menampilkan status keselamatan, keseimbangan kiri-kanan, status 4 twist-lock, batas kecepatan aman, serta alarm audio-visual.</p>
+          <span class="hw-loc">📍 Dashboard kabin driver · ESP-NOW + Checksum</span>
+        </button>
+
+        <button type="button" class="hw-card" data-hw="power">
+          <div class="hw-card-top"><span class="hw-icon">🔋</span><strong>Baterai Li-Ion + Step-Down DC-DC</strong><span class="hw-spec">5 V & 3,3 V</span></div>
+          <p>Menyuplai tegangan stabil dan terproteksi untuk ESP32-S3, sensor load cell, IMU, GNSS, dan modul komunikasi agar sistem andal terhadap getaran & fluktuasi daya.</p>
+          <span class="hw-loc">📍 Kompartemen daya chassis · Regulasi 5V/3.3V</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- COLLAPSIBLE TECHNICAL DETAILS (OUT OF THE WAY BY DEFAULT) -->
+    <details class="card tech-drawer">
+      <summary class="tech-summary">
+        <span>📊 Detail Teknis Lengkap (Rumus Fisika, TinyML 30-32-16-4, Osiloskop & Unduh CSV)</span>
+        <span id="telemetryModeTag" class="mini-tag">TRUCK MODEL</span>
+      </summary>
+
+      <div class="tech-body">
+        <div class="tech-grid">
+          <div class="tech-box">
+            <h3>Parameter Matematis Real-Time</h3>
+            <div class="kv-grid">
+              <div class="kv-item"><span>F_T (Total)</span><strong id="mFT">0.0 kN</strong></div>
+              <div class="kv-item"><span>S_lock (∏ S_i)</span><strong id="mSLock">1</strong></div>
+              <div class="kv-item"><span>x_CG</span><strong id="mXcg">0.000 m</strong></div>
+              <div class="kv-item"><span>y_CG</span><strong id="mYcg">0.000 m</strong></div>
+              <div class="kv-item"><span>I_LR / I_FB</span><strong id="mImb">0.00 / 0.00</strong></div>
+              <div class="kv-item"><span>h_CG (RLS)</span><strong id="mHcg">1.55 m</strong></div>
+              <div class="kv-item"><span>Radius R</span><strong id="mRadius">&gt;1500 m</strong></div>
+              <div class="kv-item"><span>Persisten t_p</span><strong id="mPersist">0.0 / 3.0 s</strong></div>
+            </div>
+
+            <div id="truckMetricsBlock" class="mode-metrics">
+              <div class="kv-grid">
+                <div class="kv-item"><span>SSF</span><strong id="mSsf">0.66</strong></div>
+                <div class="kv-item"><span>a_y,allow</span><strong id="mAyAllow">4.22 m/s²</strong></div>
+                <div class="kv-item"><span>ψ = v/v_safe</span><strong id="mPsi">0.00</strong></div>
+                <div class="kv-item"><span>d_required</span><strong id="mDreq">0 m</strong></div>
+              </div>
+            </div>
+
+            <div id="railMetricsBlock" class="mode-metrics hidden">
+              <div class="kv-grid">
+                <div class="kv-item"><span>Unloading U</span><strong id="mRailU">0.0%</strong></div>
+                <div class="kv-item"><span>LTR_rail</span><strong id="mRailLtr">0.00</strong></div>
+                <div class="kv-item"><span>Q_0</span><strong id="mRailQ0">0.0 kN</strong></div>
+                <div class="kv-item"><span>Q_min</span><strong id="mRailQmin">0.0 kN</strong></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="tech-box">
+            <div class="card-head">
+              <h3>TinyML (30–32–16–4 INT8 · 1.588 param)</h3>
+              <span id="mlLatency" class="mini-tag">1.45 ms</span>
+            </div>
+            <div id="mlProbBars" class="ml-bars"></div>
+            <details class="feature-details">
+              <summary>Lihat 30 Fitur Input</summary>
+              <div id="featureGrid" class="feature-grid"></div>
+            </details>
+          </div>
+        </div>
+
+        <div class="tech-grid">
+          <div class="tech-box">
+            <h3>Osiloskop 4 Load Cell (kN)</h3>
+            <canvas id="scopeCanvas" class="scope-canvas" height="145"></canvas>
+          </div>
+
+          <div class="tech-box">
+            <div class="card-head">
+              <h3>Status Hardware ESP32-S3</h3>
+              <span id="espCrc" class="mini-tag">CRC 0xA7F2</span>
+            </div>
+            <div class="hw-list">
+              <div class="hw-row"><span>HX711 ×4</span><strong id="busHx711">OK</strong></div>
+              <div class="hw-row"><span>Hall-Effect ×4</span><strong id="busHall">4/4 LOCKED</strong></div>
+              <div class="hw-row"><span>microSD Logger</span><strong id="busSd">0 baris</strong></div>
+              <div class="hw-row"><span>ESP-NOW Kabin</span><strong id="busEspNow">HB OK</strong></div>
+              <div class="hw-row"><span>MQTT Cloud</span><strong id="busMqtt">ONLINE</strong></div>
+            </div>
+            <button type="button" id="btnExportCsv" class="btn" style="width: 100%; justify-content: center; margin-top: 8px;">
+              ⬇ Unduh Log microSD (.CSV)
+            </button>
+          </div>
+        </div>
+      </div>
+    </details>
+  </main>
+
+  <!-- BATCH VERIFICATION DIALOG -->
+  <dialog id="batchDialog" class="batch-dialog">
+    <div class="dialog-head">
+      <div>
+        <h2>Laporan Uji Otomatis — 10 Test Case MULTI-SAFE</h2>
+        <p id="batchSummaryText">Memeriksa seluruh skenario...</p>
+      </div>
+      <button type="button" id="btnCloseDialog" class="btn">Tutup</button>
+    </div>
+    <div id="batchResultsBody" class="batch-results-body"></div>
+  </dialog>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
